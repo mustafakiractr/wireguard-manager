@@ -1,4 +1,4 @@
-# 🔒 WireGuard Manager Panel
+# WireGuard Manager
 
 MikroTik RouterOS v7+ WireGuard VPN yönetimi için modern web arayüzü.
 
@@ -6,103 +6,149 @@ MikroTik RouterOS v7+ WireGuard VPN yönetimi için modern web arayüzü.
 [![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/)
 [![Node.js 20+](https://img.shields.io/badge/node-20+-green.svg)](https://nodejs.org/)
 
-## 🚀 Hızlı Başlangıç
+## Ekran Görüntüleri
 
-### Production Kurulumu (Önerilen)
+> Dashboard — gerçek zamanlı WireGuard ve WAN trafik izleme, sürüklenebilir widget'lar
+
+## Özellikler
+
+- WireGuard interface & peer yönetimi (MikroTik RouterOS v7+)
+- Gerçek zamanlı dashboard: anlık trafik, online peer sayısı, WebSocket
+- IP Pool yönetimi ve otomatik IP ataması
+- Peer grupları, şablonlar ve QR kod / config üretimi
+- Telegram ve e-posta bildirimleri
+- Aktivite günlüğü ve trafik geçmişi (saatlik / günlük / aylık / yıllık)
+- JWT kimlik doğrulama, RBAC, rate limiting, 2FA desteği
+- Yedekleme & geri yükleme
+- Karanlık / açık mod, sürüklenebilir widget düzeni
+
+## Gereksinimler
+
+- Ubuntu 20.04+ veya Debian 11+ (sunucu)
+- Python 3.9+
+- Node.js 20+
+- PostgreSQL 13+ (önerilen) veya SQLite (geliştirme)
+- MikroTik RouterOS v7.1+ (WireGuard desteği olan)
+
+## Hızlı Kurulum
+
+### Production (Önerilen)
+
 ```bash
-git clone https://github.com/mustafakiractr/wg-manager.git /opt/wg-manager
-cd /opt/wg-manager
+git clone https://github.com/mustafakiractr/wireguard-manager.git /opt/wireguard-manager
+cd /opt/wireguard-manager
 sudo bash install_production.sh
 ```
 
-**Kurulum sırasında sorulacak:**
+Kurulum sırasında sorulacaklar:
 - PostgreSQL veritabanı şifresi
 - Admin panel şifresi
-- MikroTik bağlantı bilgileri (opsiyonel)
-- Domain adı (opsiyonel)
+- MikroTik bağlantı bilgileri (sonradan da girilebilir)
+- Domain adı (opsiyonel — SSL için)
 
-### Hızlı Kurulum (Development)
+Kurulum tamamlanınca panel `http://sunucu-ip` adresinde erişilebilir olur.
+
+### Development / Test
+
 ```bash
-git clone https://github.com/mustafakiractr/wg-manager.git /opt/wg-manager
-cd /opt/wg-manager
+git clone https://github.com/mustafakiractr/wireguard-manager.git /opt/wireguard-manager
+cd /opt/wireguard-manager
 sudo bash quick-start.sh
 ```
 
-**İlk Giriş:** `http://sunucu-ip:5173`
+İlk giriş: `http://sunucu-ip:5173`
+Varsayılan kullanıcı: `admin` — şifre kurulum sırasında belirlenir.
 
-## ✨ Özellikler
-
-- 🔐 WireGuard interface & peer yönetimi
-- 📊 Gerçek zamanlı dashboard & analitik
-- 🔔 Telegram & email bildirimleri
-- 📝 Detaylı aktivite günlüğü
-- 🎯 IP pool otomasyonu
-- 📱 QR kod & config üretimi
-- 🎨 Modern karanlık mod arayüzü
-- 🔒 JWT auth, RBAC, rate limiting
-
-## 📚 Dokümantasyon
-
-**Tam Dokümantasyon:** [DOCUMENTATION.md](DOCUMENTATION.md)
-
-- ⚙️ Yapılandırma & Güvenlik
-- 🛠️ Yönetim komutları
-- 🚀 Performans optimizasyonu
-- 📦 Yedekleme & restore
-- 🔧 Sorun giderme
-- 📱 API endpoints
-- 📘 Proje rehberi: [PROJECT_GUIDE.md](PROJECT_GUIDE.md)
-
-## 🔧 Yönetim
+## Yapılandırma
 
 ```bash
-# Servis yönetimi
-bash start_all.sh          # Başlat
+# Backend yapılandırması
+cp backend/.env.example backend/.env
+nano backend/.env   # MikroTik, veritabanı, SECRET_KEY düzenle
+
+# Frontend yapılandırması (opsiyonel)
+cp frontend/.env.example frontend/.env
+```
+
+Önemli `backend/.env` değişkenleri:
+
+| Değişken | Açıklama |
+|---|---|
+| `MIKROTIK_HOST` | MikroTik IP adresi |
+| `MIKROTIK_USER` | MikroTik API kullanıcısı |
+| `MIKROTIK_PASSWORD` | MikroTik API şifresi |
+| `DATABASE_URL` | PostgreSQL veya SQLite bağlantı dizesi |
+| `SECRET_KEY` | JWT imzalama anahtarı — mutlaka değiştirin |
+
+SECRET_KEY üretmek için:
+```bash
+python3 -c "import secrets; print(secrets.token_hex(32))"
+```
+
+## Servis Yönetimi
+
+```bash
+bash start_all.sh          # Tüm servisleri başlat
 bash restart_services.sh   # Yeniden başlat
 bash status_services.sh    # Durum
 
-# Admin şifre sıfırlama
+# Admin şifresi sıfırlama
 cd backend && source venv/bin/activate
 python reset_admin_password.py
 
-# Log kontrolü
+# Log takibi
 tail -f backend/logs/backend.log
-journalctl -u wg-backend -f  # Production
+journalctl -u wg-backend -f   # systemd
 ```
 
-## 🏗️ Mimari
+## Mimari
 
-- **Backend:** FastAPI + SQLAlchemy + PostgreSQL/SQLite + JWT + WebSocket
-- **Frontend:** React 18 + Vite + Tailwind + Zustand
-- **Infrastructure:** Systemd + Nginx + Let's Encrypt
+```
+wireguard-manager/
+├── backend/          # FastAPI + SQLAlchemy + WebSocket
+│   ├── app/
+│   │   ├── api/      # REST endpoint'leri
+│   │   ├── models/   # Veritabanı modelleri
+│   │   └── security/ # JWT, 2FA, rate limiting
+│   └── .env.example
+├── frontend/         # React 18 + Vite + Tailwind CSS
+│   └── src/
+│       ├── pages/
+│       ├── components/
+│       └── services/
+├── nginx/            # Nginx yapılandırması
+├── systemd/          # Systemd servis dosyaları
+├── install_production.sh
+└── quick-start.sh
+```
 
-## 📦 Production Deployment
+**Backend:** FastAPI · SQLAlchemy · PostgreSQL/SQLite · JWT · WebSocket
+**Frontend:** React 18 · Vite · Tailwind CSS · Zustand · Chart.js
+**Altyapı:** Systemd · Nginx · Let's Encrypt
+
+## Production Deployment
 
 ```bash
-# Otomatik deployment
+# Tam otomatik deployment
 sudo bash deploy.sh
 
-# Systemd servisleri
+# Manuel systemd
 sudo systemctl enable wg-backend wg-frontend
 sudo systemctl start wg-backend wg-frontend
 
-# Nginx + SSL kurulumu
+# Nginx + SSL (domain varsa)
 sudo apt install nginx certbot python3-certbot-nginx
 sudo certbot --nginx -d your-domain.com
 ```
 
-## 🤝 Katkıda Bulunma
+## Katkıda Bulunma
 
 1. Fork yapın
-2. Feature branch: \`git checkout -b feature/amazing\`
-3. Commit: \`git commit -m 'feat: Add feature'\`
-4. Push: \`git push origin feature/amazing\`
+2. Feature branch oluşturun: `git checkout -b feature/my-feature`
+3. Değişikliklerinizi commit edin: `git commit -m 'feat: Add my feature'`
+4. Branch'i push edin: `git push origin feature/my-feature`
 5. Pull Request açın
 
-## 📄 Lisans
+## Lisans
 
-MIT License - Detaylar için LICENSE dosyasına bakın.
-
----
-
-**Versiyon:** 2.0 | **Son Güncelleme:** 7 Ocak 2026 | **Geliştirici:** mustafakiractr
+[MIT License](LICENSE)
