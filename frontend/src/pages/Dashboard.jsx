@@ -1791,242 +1791,203 @@ function Dashboard() {
       ))}
 
       {/* Tüm Peer Listesi */}
-      <div className="card">
-        <div className="flex flex-col gap-4 mb-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg sm:text-xl font-semibold text-gray-900 dark:text-white">
-              Tüm Peer'lar
-            </h2>
-            <button className="px-2 sm:px-3 py-1 rounded-lg bg-green-600 text-white text-xs sm:text-sm font-medium flex items-center gap-1 sm:gap-2">
-              <Users className="w-3 h-3 sm:w-4 sm:h-4" />
-              <span className="hidden sm:inline">Aktif Eşler</span> ({filteredPeers.length})
-            </button>
+      <div className="card overflow-hidden">
+        {/* Modern başlık + araç çubuğu */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div className="flex items-center gap-3">
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Tüm Peer'lar</h2>
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300">
+              {filteredPeers.length}
+            </span>
           </div>
-          
-          {/* Kontrol Butonları - Mobil Optimize */}
-          <div className="flex flex-wrap items-center gap-2">
+
+          {/* Araç çubuğu */}
+          <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+            {/* Arama */}
+            <div className="relative flex-1 sm:flex-none">
+              <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                placeholder="İsim, IP, endpoint..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full sm:w-52 pl-9 pr-3 py-2 text-sm border border-gray-200 dark:border-white/[0.08] rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition"
+              />
+            </div>
+
+            {/* Sıralama */}
             <button
               onClick={() => {
                 const sortOptions = ['lastActivity', 'name', 'rx', 'tx']
                 const currentIndex = sortOptions.indexOf(sortBy)
-                const nextIndex = (currentIndex + 1) % sortOptions.length
-                setSortBy(sortOptions[nextIndex])
+                setSortBy(sortOptions[(currentIndex + 1) % sortOptions.length])
               }}
-              className="p-2 rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/[0.06]"
-              title={`Sırala: ${sortBy === 'lastActivity' ? 'Son Aktivite' : sortBy === 'name' ? 'İsim' : sortBy === 'rx' ? 'İndirme' : 'Yükleme'}`}
+              className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-white/[0.08] rounded-lg hover:bg-gray-50 dark:hover:bg-white/[0.06] transition"
+              title={`Sıralama: ${sortBy === 'lastActivity' ? 'Son Aktivite' : sortBy === 'name' ? 'İsim' : sortBy === 'rx' ? 'İndirme' : 'Yükleme'}`}
             >
-              <ArrowUpDown className="w-4 h-4 sm:w-5 sm:h-5" />
+              <ArrowUpDown className="w-4 h-4" />
+              <span className="hidden sm:inline text-xs">
+                {sortBy === 'lastActivity' ? 'Aktivite' : sortBy === 'name' ? 'İsim' : sortBy === 'rx' ? 'İndirme' : 'Yükleme'}
+              </span>
             </button>
-            
-            <div className="flex items-center gap-1 sm:gap-2">
-              <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 hidden sm:inline">Yenileme:</span>
-              <select
-                value={refreshRate}
-                onChange={(e) => setRefreshRate(Number(e.target.value))}
-                className="px-2 sm:px-3 py-1 rounded-lg bg-primary-600 text-white text-xs sm:text-sm font-medium border-0 focus:ring-2 focus:ring-primary-300"
-              >
-                <option value={10}>10s</option>
-                <option value={30}>30s</option>
-                <option value={60}>1dk</option>
-                <option value={120}>2dk</option>
-                <option value={300}>5dk</option>
-              </select>
-            </div>
-            
+
+            {/* Yenileme hızı */}
+            <select
+              value={refreshRate}
+              onChange={(e) => setRefreshRate(Number(e.target.value))}
+              className="px-3 py-2 text-sm border border-gray-200 dark:border-white/[0.08] rounded-lg bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-primary-500 transition"
+            >
+              <option value={10}>10s</option>
+              <option value={30}>30s</option>
+              <option value={60}>1dk</option>
+              <option value={120}>2dk</option>
+              <option value={300}>5dk</option>
+            </select>
+
+            {/* Yenile butonu */}
             <button
               onClick={() => loadData(false)}
-              className="p-2 rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/[0.06]"
+              className="p-2 rounded-lg border border-gray-200 dark:border-white/[0.08] text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/[0.06] transition"
               title="Yenile"
             >
-              <RefreshCw className={`w-4 h-4 sm:w-5 sm:h-5 ${isRefreshing ? 'animate-spin' : ''}`} />
-            </button>
-            
-            <div className="flex-1 min-w-0 sm:flex-none">
-              <div className="relative">
-                <Search className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400 absolute left-2 sm:left-3 top-1/2 transform -translate-y-1/2" />
-                <input
-                  type="text"
-                  placeholder="Ara..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full sm:w-auto pl-8 sm:pl-10 pr-3 sm:pr-4 py-1.5 sm:py-2 border border-gray-200 dark:border-white/[0.08] rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-xs sm:text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                />
-              </div>
-            </div>
-            
-            <button className="p-2 rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/[0.06] hidden sm:block">
-              <Download className="w-5 h-5" />
-            </button>
-            <button className="p-2 rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/[0.06] hidden sm:block">
-              <Filter className="w-5 h-5" />
+              <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
             </button>
           </div>
         </div>
 
         {filteredPeers.length === 0 ? (
-          <div className="text-center py-8">
-            <AlertCircle className="w-8 h-8 sm:w-12 sm:h-12 text-gray-400 mx-auto mb-4" />
-            <p className="text-sm sm:text-base text-gray-500 dark:text-gray-400">
-              {searchTerm ? 'Arama sonucu bulunamadı' : 'Henüz aktif peer bulunamadı'}
+          <div className="flex flex-col items-center justify-center py-16 text-center">
+            <div className="w-14 h-14 rounded-full bg-gray-100 dark:bg-white/[0.06] flex items-center justify-center mb-4">
+              <AlertCircle className="w-7 h-7 text-gray-400" />
+            </div>
+            <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
+              {searchTerm ? 'Sonuç bulunamadı' : 'Henüz aktif peer yok'}
+            </p>
+            <p className="text-xs text-gray-400 mt-1">
+              {searchTerm ? `"${searchTerm}" için eşleşme yok` : 'Peer\'lar bağlandığında burada görünür'}
             </p>
           </div>
         ) : (
-          <div className="space-y-3">
-            {filteredPeers.map((peer, index) => {
-              // Önceden işlenmiş verileri kullan (performans için)
-              const { lastActivity, connectionDuration, rxBytes, txBytes, fullEndpoint, name, publicKey, allowedAddress } = peer._processed
+          /* Modern tablo yapısı */
+          <div className="overflow-x-auto -mx-5 sm:-mx-6">
+            <table className="w-full min-w-[640px]">
+              <thead>
+                <tr className="border-y border-gray-100 dark:border-white/[0.06] bg-gray-50/80 dark:bg-white/[0.02]">
+                  <th className="text-left px-5 sm:px-6 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider w-8"></th>
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Peer</th>
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider hidden md:table-cell">IP / Endpoint</th>
+                  <th className="text-right px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    <span className="flex items-center justify-end gap-1"><Download className="w-3 h-3" /> İndirme</span>
+                  </th>
+                  <th className="text-right px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider hidden sm:table-cell">
+                    <span className="flex items-center justify-end gap-1"><Upload className="w-3 h-3" /> Yükleme</span>
+                  </th>
+                  <th className="text-center px-4 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider hidden lg:table-cell">Son Aktivite</th>
+                  <th className="text-right px-5 sm:px-6 py-3 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">İşlemler</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-50 dark:divide-white/[0.04]">
+                {filteredPeers.map((peer, index) => {
+                  const { lastActivity, connectionDuration, rxBytes, txBytes, fullEndpoint, name, publicKey, allowedAddress } = peer._processed
+                  const initials = name.slice(0, 2).toUpperCase()
 
-              return (
-                <div
-                  key={peer['.id'] || peer.id || index}
-                  className="p-3 sm:p-5 border border-gray-100 dark:border-white/[0.06] rounded-xl bg-white dark:bg-gray-900 shadow-sm hover:shadow-md transition-all duration-200"
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4">
-                    <div className="flex-1 min-w-0">
-                      {/* Başlık ve Durum */}
-                      <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3">
-                        <div className={`w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full flex-shrink-0 ${
-                          lastActivity.isOnline 
-                            ? 'bg-green-500 animate-pulse' 
-                            : 'bg-gray-400'
-                        }`}></div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <p className="font-semibold text-sm sm:text-base text-gray-900 dark:text-white truncate">
-                              {name}
-                            </p>
-                            <span className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-medium ${
-                              lastActivity.isOnline
-                                ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400'
-                                : 'bg-gray-100 dark:bg-white/[0.06] text-gray-600 dark:text-gray-400'
-                            }`}>
-                              {lastActivity.isOnline ? 'Online' : 'Offline'}
-                            </span>
-                          </div>
-                          <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 truncate">
-                            {fullEndpoint}
-                          </p>
-                        </div>
-                      </div>
-                      
-                      {/* Peer Bilgileri */}
-                      <div className="grid grid-cols-1 gap-2 sm:gap-4 mt-3 sm:mt-4">
-                        <div className="hidden sm:block space-y-2">
-                          <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">
-                            Genel Anahtar
-                          </p>
-                          <p className="text-xs font-mono text-gray-700 dark:text-gray-300 break-all bg-gray-50 dark:bg-white/[0.02] p-2 rounded">
-                            {publicKey.substring(0, 44)}...
-                          </p>
-                        </div>
-                        <div className="space-y-1 sm:space-y-2">
-                          <p className="text-[10px] sm:text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">
-                            IP Adresi
-                          </p>
-                          <p className="text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300">
-                            {allowedAddress}
-                          </p>
-                        </div>
-                      </div>
+                  return (
+                    <tr
+                      key={peer['.id'] || peer.id || index}
+                      onClick={() => handleShowPeerDetails(peer)}
+                      className="group hover:bg-gray-50 dark:hover:bg-white/[0.03] transition-colors cursor-pointer"
+                    >
+                      {/* Online göstergesi */}
+                      <td className="px-5 sm:px-6 py-3.5">
+                        <span className={`block w-2 h-2 rounded-full mx-auto ${
+                          lastActivity.isOnline ? 'bg-green-500 shadow-[0_0_6px_rgba(34,197,94,0.6)]' : 'bg-gray-300 dark:bg-gray-600'
+                        }`} />
+                      </td>
 
-                      {/* İstatistikler */}
-                      <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-4 mt-4 pt-4 border-t border-gray-100 dark:border-white/[0.06]">
-                        <div className="flex items-center gap-2">
-                          <div className="p-1 sm:p-1.5 rounded-lg bg-primary-50 dark:bg-primary-500/10">
-                            <Download className="w-3 h-3 sm:w-4 sm:h-4 text-primary-600 dark:text-primary-400" />
+                      {/* Peer adı + avatar */}
+                      <td className="px-4 py-3.5">
+                        <div className="flex items-center gap-3">
+                          <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold flex-shrink-0 ${
+                            lastActivity.isOnline
+                              ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300'
+                              : 'bg-gray-100 dark:bg-white/[0.06] text-gray-500 dark:text-gray-400'
+                          }`}>
+                            {initials}
                           </div>
-                          <div>
-                            <p className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400">İndirme</p>
-                            <p className="text-xs sm:text-sm font-semibold text-gray-900 dark:text-white">
-                              {formatBytes(rxBytes)}
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium text-gray-900 dark:text-white truncate max-w-[160px]">{name}</p>
+                            <p className="text-xs text-gray-400 dark:text-gray-500 font-mono truncate max-w-[160px]">
+                              {publicKey !== 'N/A' ? publicKey.substring(0, 20) + '…' : 'N/A'}
                             </p>
                           </div>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <div className="p-1 sm:p-1.5 rounded-lg bg-green-100 dark:bg-green-900/30">
-                            <Upload className="w-3 h-3 sm:w-4 sm:h-4 text-green-600 dark:text-green-400" />
-                          </div>
-                          <div>
-                            <p className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400">Yükleme</p>
-                            <p className="text-xs sm:text-sm font-semibold text-gray-900 dark:text-white">
-                              {formatBytes(txBytes)}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <div className="p-1 sm:p-1.5 rounded-lg bg-purple-100 dark:bg-purple-900/30">
-                            <Clock className="w-3 h-3 sm:w-4 sm:h-4 text-purple-600 dark:text-purple-400" />
-                          </div>
-                  <div>
-                            <p className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400">Son Aktivite</p>
-                            <p className={`text-xs sm:text-sm font-semibold ${
-                              lastActivity.isOnline 
-                                ? 'text-green-600 dark:text-green-400' 
-                                : 'text-gray-600 dark:text-gray-400'
-                            }`}>
-                              {lastActivity.text}
-                            </p>
-                          </div>
-                        </div>
-                        {connectionDuration && (
-                          <div className="flex items-center gap-2">
-                            <div className="p-1 sm:p-1.5 rounded-lg bg-orange-100 dark:bg-orange-900/30">
-                              <Wifi className="w-3 h-3 sm:w-4 sm:h-4 text-orange-600 dark:text-orange-400" />
-                            </div>
-                            <div>
-                              <p className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400">Bağlantı</p>
-                              <p className="text-xs sm:text-sm font-semibold text-gray-900 dark:text-white">
-                                {connectionDuration}
-                              </p>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </div>
+                      </td>
 
-                    {/* Aksiyon Butonları */}
-                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 flex-shrink-0 mt-4 sm:mt-0">
-                      <button
-                        onClick={() => {
-                          const peerId = peer.id || peer['.id']
-                          if (!peerId) {
-                            alert('Peer ID bulunamadı.')
-                            return
-                          }
-                          handleShowPeerLogs(peerId, peer.interfaceName)
-                        }}
-                        className="flex-1 sm:flex-none px-2 sm:px-3 py-1.5 rounded-lg bg-purple-600 text-white text-xs sm:text-sm font-medium hover:bg-purple-700 transition-colors flex items-center justify-center gap-1 sm:gap-2"
-                        title="Peer Logları"
-                      >
-                        <FileText className="w-3 h-3 sm:w-4 sm:h-4" />
-                        <span className="hidden sm:inline">Loglar</span>
-                      </button>
-                      <button
-                        onClick={() => {
-                          const peerId = peer.id || peer['.id']
-                          if (!peerId) {
-                            alert('Peer ID bulunamadı.')
-                            return
-                          }
-                          handleShowPeerTraffic(peerId, peer.interfaceName, peer.comment || peer.name)
-                        }}
-                        className="flex-1 sm:flex-none px-2 sm:px-3 py-1.5 rounded-lg bg-primary-600 text-white text-xs sm:text-sm font-medium hover:bg-primary-700 transition-colors flex items-center justify-center gap-1 sm:gap-2"
-                        title="Peer Trafik Geçmişi"
-                      >
-                        <TrendingUp className="w-3 h-3 sm:w-4 sm:h-4" />
-                        <span className="hidden sm:inline">Trafik</span>
-                      </button>
-                      <Link
-                        to={`/wireguard/${peer.interfaceName}`}
-                        className="flex-1 sm:flex-none px-2 sm:px-3 py-1.5 rounded-lg bg-primary-600 text-white text-xs sm:text-sm font-medium hover:bg-primary-700 transition-colors text-center"
-                      >
-                        Detay
-                      </Link>
-                    </div>
-                  </div>
-                </div>
-              )
-            })}
+                      {/* IP / Endpoint */}
+                      <td className="px-4 py-3.5 hidden md:table-cell">
+                        <p className="text-sm text-gray-700 dark:text-gray-300 font-medium">{allowedAddress}</p>
+                        <p className="text-xs text-gray-400 truncate max-w-[200px]">{fullEndpoint}</p>
+                      </td>
+
+                      {/* İndirme */}
+                      <td className="px-4 py-3.5 text-right">
+                        <span className="text-sm font-semibold text-blue-600 dark:text-blue-400">{formatBytes(rxBytes)}</span>
+                      </td>
+
+                      {/* Yükleme */}
+                      <td className="px-4 py-3.5 text-right hidden sm:table-cell">
+                        <span className="text-sm font-semibold text-green-600 dark:text-green-400">{formatBytes(txBytes)}</span>
+                      </td>
+
+                      {/* Son aktivite */}
+                      <td className="px-4 py-3.5 text-center hidden lg:table-cell">
+                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${
+                          lastActivity.isOnline
+                            ? 'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400'
+                            : 'bg-gray-100 dark:bg-white/[0.06] text-gray-500 dark:text-gray-400'
+                        }`}>
+                          <span className={`w-1.5 h-1.5 rounded-full ${lastActivity.isOnline ? 'bg-green-500' : 'bg-gray-400'}`} />
+                          {lastActivity.text}
+                        </span>
+                      </td>
+
+                      {/* Aksiyon butonları */}
+                      <td className="px-5 sm:px-6 py-3.5" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-end gap-1.5 opacity-60 group-hover:opacity-100 transition-opacity">
+                          <button
+                            onClick={() => {
+                              const peerId = peer.id || peer['.id']
+                              if (peerId) handleShowPeerLogs(peerId, peer.interfaceName)
+                            }}
+                            className="p-1.5 rounded-lg text-purple-600 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-colors"
+                            title="Loglar"
+                          >
+                            <FileText className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => {
+                              const peerId = peer.id || peer['.id']
+                              if (peerId) handleShowPeerTraffic(peerId, peer.interfaceName, peer.comment || peer.name)
+                            }}
+                            className="p-1.5 rounded-lg text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors"
+                            title="Trafik Geçmişi"
+                          >
+                            <TrendingUp className="w-4 h-4" />
+                          </button>
+                          <Link
+                            to={`/wireguard/${peer.interfaceName}`}
+                            className="p-1.5 rounded-lg text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/20 transition-colors"
+                            title="Detay"
+                          >
+                            <ArrowRight className="w-4 h-4" />
+                          </Link>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
           </div>
         )}
       </div>
